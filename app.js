@@ -9,6 +9,8 @@ const STY={'حلقات':['ring_m','sew'],'زم':['zam_m','sew_zam'],'ويفي':[
 const RODS={'بوري جيد':'rod','بوري كروم':'chrome','سكة ويفي':'wave','تركية مسارين':'turk2','تركية 3 مسارات':'turk3'};
 const EXTRA={'كوي':0,'زاوية':'corner','حمالة':'bracket','طبة':'cap','حلقة':'ring'};
 const RG='بواري وسكك › ';
+const nid=()=>Date.now()*100+Math.floor(Math.random()*100);
+const oid=()=>{let d=+localStorage.dev;if(!d)d=localStorage.dev=100+Math.floor(Math.random()*900);return(Math.floor(Math.max(0,...S.orders.map(o=>o.id))/1000)+1)*1000+d};
 const cf=k=>Math.round(S.cfg[k]*100);
 const lname=l=>l.item?iname(item(l.item)):l.name;
 const lunit=l=>l.item?item(l.item).unit:(l.unit||'');
@@ -44,7 +46,7 @@ function addWindow(o,d){
  if(both){m1=num(d.m1)||Math.max(cf('round'),Math.round(need/2));m2=num(d.m2)||Math.max(0,need-m1)}
  else if(d.m1&&num(d.m1))m1=num(d.m1);
  else if(need>=cf('min')&&need<cf('round')){m1=cf('round');alert(`تنبيه: الحساب ${f(need)} م، وتم رفعه إلى ${f(m1)} م`)}
- const id=S.seq++,n=wins(o).length+1,win=`${n}. ${d.room}`,L=[];
+ const id=nid(),n=wins(o).length+1,win=`${n}. ${d.room}`,L=[];
  const add=(x)=>L.push({item:0,qty:100,price:0,unit:'',win,wid:id,...x});
  const fabric=(v,q,name)=>{if(!v)return add({name:name+' (أدخل السعر)',qty:q,unit:'م'});const[i,roll]=String(v).split('|').map(Number);add({item:i,roll:roll||0,qty:q,price:item(i).price})};
  fabric(d.f1,m1,d.model=='ساتان'?'ساتان':'تول');
@@ -57,7 +59,7 @@ function addWindow(o,d){
  add({...(stock?{item:stock.id}:{name:`${d.rod} — ${d.color}`,unit:'م'}),qty:len*100,price:cf(RODS[d.rod]),note:rod?`يشمل: طبّتان، ${len} حمالة${d.style=='حلقات'?'':`، ${len*7} حلقة`}`:''});
  add({name:'تركيب',price:cf('install'),svc:true});
  const count=Math.min(30,Math.max(1,Math.round(num(d.count)/100)||1));
- for(let k=0;k<count;k++){const wid=k?S.seq++:id,label=`${wins(o).length+1}. ${d.room}`;
+ for(let k=0;k<count;k++){const wid=k?nid():id,label=`${wins(o).length+1}. ${d.room}`;
   wins(o).push({id:wid,room:d.room,style:d.style,model:d.model+(d.lining=='مع بطانة'?' + بطانة':''),w,h,d});o.lines.push(...L.map(x=>({...x,wid,win:label})))}
  return true;
 }
@@ -89,7 +91,7 @@ const tx=(mode,fn)=>new Promise((ok,no)=>{const t=db.transaction('s',mode),r=fn(
 async function save(){try{await tx('readwrite',s=>s.put(S,'data'))}catch(e){alert('لم يتم الحفظ: '+e)}render()}
 
 const input=(n,l,v='',t='text')=>`<label>${l}<input name="${n}" type="${t}" value="${esc(v)}" ${t=='text'&&!['name','name2','phone','shop','sup','no','address','note'].includes(n)?'inputmode="decimal"':''}></label>`;
-const chips=(n,list)=>`<div class="chips">${list.map((x,i)=>`<label><input type="radio" name="${n}" value="${esc(x)}" ${i?'':'checked'}><span>${esc(x)}</span></label>`).join('')}</div>`;
+const chips=(n,list)=>`<div class="chips">${list.map((x,i)=>`<label><input type="radio" name="${n}" value="${esc(x)}" ${i?'':'checked'}><span>${esc(x.replace(/^\d+: /,''))}</span></label>`).join('')}</div>`;
 const form=(act,body,btn)=>`<form data-f="${act}">${body}<button class="p">${btn}</button></form>`;
 const card=h=>`<div class="card">${h}</div>`;
 const btn=(a,v,t,c='')=>`<button type="button" class="${c}" data-a="${a}" data-v="${esc(v)}">${esc(t)}</button>`;
@@ -152,7 +154,8 @@ document.addEventListener('click',e=>{
  const a=b.dataset.a,v=b.dataset.v,o=S.orders.find(x=>x.id==cur);
  if(a=='tab'){tab=v;cur=null;pick={};who=null}
  else if(a=='who')who=v;
- else if(a=='lock'){me=null;cur=null;tab='home';pick={};who=null;sessionStorage.removeItem('in')}
+ else if(a=='lock'){return window.cloud?.out()}
+ else if(a=='__lock'){me=null;cur=null;tab='home';pick={};who=null;sessionStorage.removeItem('in')}
  else if(a=='send'){o.sent=true;return save()}
  else if(a=='ready'){o.lines[v].ready=!o.lines[v].ready;return save()}
  else if(a=='stage'){o.stage=v;o.status=STATUS[v=='تم التركيب'?3:v=='جاهز'||v=='خرج للتركيب'?2:1];return save()}
@@ -190,7 +193,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',async e=>{
  e.preventDefault();
  const a=e.target.dataset.f,d=Object.fromEntries(new FormData(e.target)),o=S.orders.find(x=>x.id==cur);
- if(a=='login'||a=='user'){const email=d.email.trim().toLowerCase();
+ if(a=='login'||a=='user'){if(!window.cloud)return alert('تأكد من الإنترنت ثم أعد فتح التطبيق');return a=='login'?cloud.login(d):cloud.addUser(d)}
+ if(a=='__old'){const email=d.email.trim().toLowerCase();
   if(!email||d.pw.length<6)return alert('أدخل البريد وكلمة مرور من 6 خانات على الأقل');
   if(a=='login'&&S.user){const u=users().find(u=>u.email==email);
    if(!u||await hash(d.pw,u.salt)!=u.hash)return alert('البريد أو كلمة المرور غير صحيحة');me=u}
@@ -201,7 +205,7 @@ document.addEventListener('submit',async e=>{
  if(a=='note'){o.note=d.note;return save()}
  if(a=='req'){const q=num(d.qty);if(q<=0)return alert('أدخل الكمية');(o.reqs||=[]).push({item:parseInt(d.item),qty:q,state:'بانتظار الموافقة'});return save()}
  const need=v=>{if(v<=0)alert('أدخل رقماً أكبر من صفر');return v>0};
- if(a=='order'){if(!d.name.trim())return alert('أدخل اسم الزبون');cur=S.seq++;S.orders.push({...d,id:cur,wins:[],status:STATUS[0],lines:[],labor:0})}
+ if(a=='order'){if(!d.name.trim())return alert('أدخل اسم الزبون');cur=oid();S.orders.push({...d,id:cur,wins:[],status:STATUS[0],lines:[],labor:0})}
  else if(a=='line'){const q=num(d.qty);if(!need(q))return;o.lines.push({item:pick.i,qty:q,price:num(d.price),win:d.win,roll:parseInt(d.roll)||0});pick={}}
  else if(a=='win'){if(!addWindow(o,d))return}
  else if(a=='when'){o.kind=d.kind;o.due=d.due;o.time=d.time}
@@ -221,9 +225,9 @@ document.addEventListener('submit',async e=>{
   const rate=cf('rate');if(!rate)return alert('أدخل سعر الصرف أولاً من «المزيد»');
   if(now<0||now>tot)return alert('المدفوع أكبر من قيمة الشراء');
   let i=S.items.find(x=>x.type==d.type&&x.color==d.color);
-  if(!i)S.items.push(i={id:S.seq++,type:d.type,color:d.color,unit:d.unit,qty:0,cost:0,price:0});
+  if(!i)S.items.push(i={id:nid(),type:d.type,color:d.color,unit:d.unit,qty:0,cost:0,price:0});
   i.cost=Math.round((i.qty*i.cost+q*syp(c,rate))/(i.qty+q));i.qty+=q;i.price=num(d.price)||i.price;
-  if(d.no.trim()&&i.unit=='م')S.rolls.push({id:S.seq++,item:i.id,no:d.no.trim(),qty:q});
+  if(d.no.trim()&&i.unit=='م')S.rolls.push({id:nid(),item:i.id,no:d.no.trim(),qty:q});
   S.buys.push({item:i.id,qty:q,sup:d.sup.trim(),total:d.how=='رصيد افتتاحي'?0:tot,paid:now,rate,date:today()})}
  else if(a=='exp'){const m=num(d.amt);if(!need(m))return;S.exps.push({kind:d.kind,amt:m,date:today()})}
  else if(a=='cfg'){for(const k in CFG)S.cfg[k]=Math.max(0,num(d[k])/100);alert('تم الحفظ')}
@@ -240,8 +244,9 @@ document.addEventListener('change',async e=>{
  }catch{alert('الملف ليس نسخة احتياطية من دلوان')}
 });
 
+let localDone;window.localReady=new Promise(f=>localDone=f);
 const req=indexedDB.open('dalwan',1);
 req.onupgradeneeded=()=>req.result.createObjectStore('s');
-req.onsuccess=async()=>{db=req.result;S={...fresh(),...await tx('readonly',s=>s.get('data'))};migrate();me=users().find(u=>u.email==sessionStorage.getItem('in'))||null;render();navigator.storage?.persist?.()};
+req.onsuccess=async()=>{db=req.result;S={...fresh(),...await tx('readonly',s=>s.get('data'))};migrate();localDone();render();navigator.storage?.persist?.()};
 req.onerror=()=>$('main').textContent='تعذّر فتح قاعدة البيانات';
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
