@@ -83,7 +83,7 @@ window.cloud={
   try{await signInWithEmailAndPassword(auth,email,d.pw)}
   catch(e){
    if(e.code=='auth/network-request-failed')return alert('لا يوجد اتصال بالإنترنت');
-   alert('البريد أو كلمة المرور غير صحيحة');
+   alert((e.code=='auth/invalid-credential'?'البريد أو كلمة المرور غير صحيحة':e.code=='auth/too-many-requests'?'محاولات كثيرة، انتظر ثم أعد المحاولة':'تعذر الدخول')+'\n'+e.code);
   }
  },
  async addUser(d){
