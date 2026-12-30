@@ -143,7 +143,7 @@ function worker(){
  (p.stage&&S.items.length?'<h2>طلب مادة إضافية</h2>'+form('req',chips('item',S.items.map(i=>`${i.id}: ${iname(i)}`))+input('qty','الكمية'),'إرسال للمدير'):'')+
  (o.reqs||[]).map(q=>card(`${esc(iname(item(q.item)))} × ${f(q.qty)} — ${q.state}`)).join('');}
 function render(){
- if(!me){$('main').innerHTML=`<h2>${S.user?'تسجيل الدخول':'أنشئ حساب المدير'}</h2>`+form('login',input('email','البريد الإلكتروني','','email')+input('pw','كلمة المرور','','password'),'دخول');$('nav').innerHTML='';return}
+ if(!me){$('main').innerHTML=`<h2>تسجيل الدخول</h2>`+form('login',input('email','البريد الإلكتروني','','email')+input('pw','كلمة المرور','','password'),'دخول');$('nav').innerHTML='';return}
  if(me.role=='عامل'){$('main').innerHTML=worker();$('nav').innerHTML=btn('open','','طلبات العمل','on')+btn('lock','','خروج');return}
  $('main').innerHTML=views[tab]();
  $('nav').innerHTML=Object.entries({home:'الرئيسية',orders:'الطلبات',stock:'المخزون',accounts:'الحسابات',money:'المصروفات',more:'المزيد'}).map(([k,v])=>btn('tab',k,v,k==tab?'on':'')).join('');

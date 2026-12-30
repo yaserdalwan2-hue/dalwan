@@ -83,8 +83,7 @@ window.cloud={
   try{await signInWithEmailAndPassword(auth,email,d.pw)}
   catch(e){
    if(e.code=='auth/network-request-failed')return alert('لا يوجد اتصال بالإنترنت');
-   if(!confirm('البريد أو كلمة المرور غير صحيحة. إن كنت صاحب المحل وهذه أول مرة، اضغط موافق لإنشاء حساب المدير.'))return;
-   try{await createUserWithEmailAndPassword(auth,email,d.pw)}catch(x){alert('تعذر إنشاء الحساب: '+x.code)}
+   alert('البريد أو كلمة المرور غير صحيحة');
   }
  },
  async addUser(d){
