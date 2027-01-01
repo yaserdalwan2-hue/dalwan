@@ -108,7 +108,7 @@ onAuthStateChanged(auth,async u=>{
   owner=o.data().uid==u.uid;
   const p=await getDoc(doc(db,'users',u.uid));
   if(!p.exists()){if(owner)await setDoc(doc(db,'users',u.uid),{email:u.email,role:'مدير',name:'المدير',phone:''});else{alert('هذا الحساب غير مصرح له');return signOut(auth)}}
-  me={email:u.email,role:owner?'مدير':p.data().role};
+  me={email:u.email,role:owner?'مدير':p.data().role,perm:p.data().perm};
   S=fresh();migrate();if(isWorker())S.staff=[{email:u.email,...p.data(),perm:{...p.data().perm,measure:false}}];
   $('main').textContent='جارٍ تحميل البيانات…';$('nav').innerHTML='';listen(u.uid);
  }catch(e){fail(e)}
