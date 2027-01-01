@@ -35,32 +35,38 @@ function wa(u,o){let p=String(u.phone||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦
 function calc(){
  const fabrics=[['','بدون اختيار من المخزون']];
  S.items.filter(i=>i.unit=='م'&&!i.type.startsWith(RG)).forEach(i=>{fabrics.push([i.id,`${iname(i)} (${f(i.qty)} م)`]);S.rolls.filter(x=>x.item==i.id&&x.qty>0).forEach(x=>fabrics.push([`${i.id}|${x.id}`,`${iname(i)} — توب ${x.no} (${f(x.qty)} م)`]))});
- return '<h2>إضافة شباك</h2>'+form('win',sel('room','الغرفة',same(S.lists.rooms))+sel('style','التفصيل',same(Object.keys(STY)),'حلقات')+input('mult','معامل الكشكشة',S.cfg.ring_m)+input('w','العرض (م)')+input('h','الارتفاع (م)')+sel('model','الموديل',same(['تول','ساتان','تول مع ساتان']))+sel('f1','قماش التول (أو القماش الواحد)',fabrics)+sel('f2','قماش الساتان (عند الموديلين)',fabrics)+sel('lining','البطانة',same(['بدون','مع بطانة']))+sel('rod','البوري / السكة',same(Object.keys(RODS)))+sel('color','لون الإكسسوار',same(['ذهبي','بني','برونز','فضي']))+input('m1','أمتار التول يدوياً (اختياري)')+input('m2','أمتار الساتان يدوياً (اختياري)')+input('count','عدد الشبابيك المتشابهة',1),'احسب وأضف');
+ return '<h2>إضافة شباك أو باب</h2>'+form('win',sel('kind','الفتحة',same(['شباك','باب']))+sel('room','الغرفة',same(S.lists.rooms))+sel('style','التفصيل',same(Object.keys(STY)),'حلقات')+input('mult','معامل الكشكشة',S.cfg.ring_m)+input('w','العرض (م)')+input('h','الارتفاع (م)')+sel('model','الموديل',same(['تول','ساتان','تول مع ساتان']))+sel('f1','قماش التول (أو القماش الواحد)',fabrics)+sel('f2','قماش الساتان (عند الموديلين)',fabrics)+sel('lining','البطانة',same(['بدون','مع بطانة']))+sel('pieces','القطع (عند قماش واحد)',same(['قطعة واحدة','قطعتان']))+sel('mount','زوايا / حمالات سقف',same(['زاوية','حمالة سقف','بدون']))+sel('rod','البوري / السكة',same(Object.keys(RODS)))+sel('color','لون الإكسسوار',same(['ذهبي','بني','برونز','فضي']))+input('m1','أمتار التول يدوياً (اختياري)')+input('m2','أمتار الساتان يدوياً (اختياري)')+input('count','عدد الفتحات المتشابهة',1),'احسب وأضف');
 }
 function addWindow(o,d){
  const w=num(d.w),h=num(d.h),mult=num(d.mult)/100,both=d.model=='تول مع ساتان';
  if(w<=0||h<=0||mult<=0)return alert('أدخل العرض والارتفاع والمعامل');
  if(both&&w<200)return alert('الشباك أقل من 2 م: اختر قماشاً واحداً');
  if(h>S.cfg.maxh&&!confirm(`تنبيه: الارتفاع أكبر من ${S.cfg.maxh} سم، أخبر الزبون. متابعة؟`))return;
- const need=Math.round(w*mult);let m1=need,m2=0;
- if(both){m1=num(d.m1)||Math.max(cf('round'),Math.round(need/2));m2=num(d.m2)||Math.max(0,need-m1)}
- else if(d.m1&&num(d.m1))m1=num(d.m1);
- else if(need>=cf('min')&&need<cf('round')){m1=cf('round');alert(`تنبيه: الحساب ${f(need)} م، وتم رفعه إلى ${f(m1)} م`)}
- const id=nid(),n=wins(o).length+1,win=`${n}. ${d.room}`,L=[];
+ const need=Math.round(w*mult),wave=d.style=='ويفي';
+ const half=x=>{const f=Math.floor(x/50)*50;return x-f<=15?f:f+50},quarter=x=>Math.ceil(x/25)*25;
+ let m1,m2=0;
+ if(both){const total=half(need);
+  m1=num(d.m1)||(wave?quarter(need/2+25):Math.max(cf('round'),Math.floor(total/100)*50));
+  m2=num(d.m2)||(wave?m1:Math.max(0,total-m1))}
+ else{m1=num(d.m1)||(wave?quarter(need+25):half(need));
+  if(!num(d.m1)&&!wave&&m1>=cf('min')&&m1<cf('round')){m1=cf('round');alert(`تنبيه: رُفع القماش إلى ${f(m1)} م`)}}
+ const door=d.kind=='باب',room=d.room+(door?' (باب)':'');
+ const id=nid(),n=wins(o).length+1,win=`${n}. ${room}`,L=[];
  const add=(x)=>L.push({item:0,qty:100,price:0,unit:'',win,wid:id,...x});
  const fabric=(v,q,name)=>{if(!v)return add({name:name+' (أدخل السعر)',qty:q,unit:'م'});const[i,roll]=String(v).split('|').map(Number);add({item:i,roll:roll||0,qty:q,price:item(i).price})};
  fabric(d.f1,m1,d.model=='ساتان'?'ساتان':'تول');
  if(m2)fabric(d.f2,m2,'ساتان');
  if(d.lining=='مع بطانة')add({name:'بطانة',qty:m1,unit:'م',price:cf('lining')});
  add({name:'خياطة '+d.style,qty:m1+m2,unit:'م',price:cf(STY[d.style][1]),svc:true});
- const len=Math.ceil(w/100),rod=d.rod.startsWith('بوري');
+ const len=Math.max(2,Math.ceil(w/100)),rod=d.rod.startsWith('بوري');
  const stock=S.items.find(i=>i.type==RG+d.rod&&i.color==d.color);
  if(!stock)alert(`تنبيه: «${d.rod} — ${d.color}» غير موجود في المخزون، فلن يُخصم ولن تُحسب تكلفته. أدخله من «المخزون» ثم أعد إضافة الشباك.`);
  add({...(stock?{item:stock.id}:{name:`${d.rod} — ${d.color}`,unit:'م'}),qty:len*100,price:cf(RODS[d.rod]),note:rod?`يشمل: طبّتان، ${len} حمالة${d.style=='حلقات'?'':`، ${len*7} حلقة`}`:''});
+ if(d.mount!='بدون')add({name:`${d.mount} — ${d.color}`,qty:len*100,unit:'قطعة',price:cf('corner')});
  add({name:'تركيب',price:cf('install'),svc:true});
  const count=Math.min(30,Math.max(1,Math.round(num(d.count)/100)||1));
- for(let k=0;k<count;k++){const wid=k?nid():id,label=`${wins(o).length+1}. ${d.room}`;
-  wins(o).push({id:wid,room:d.room,style:d.style,model:d.model+(d.lining=='مع بطانة'?' + بطانة':''),w,h,d});o.lines.push(...L.map(x=>({...x,wid,win:label})))}
+ for(let k=0;k<count;k++){const wid=k?nid():id,label=`${wins(o).length+1}. ${room}`;
+  wins(o).push({id:wid,room,style:d.style,model:d.model+(!both&&d.pieces=='قطعتان'?' (قطعتان)':'')+(d.lining=='مع بطانة'?' + بطانة':''),w,h,d});o.lines.push(...L.map(x=>({...x,wid,win:label})))}
  return true;
 }
 const STAGES=['استلمت','قص','خياطة','جاهز','خرج للتركيب','تم التركيب'];
@@ -142,6 +148,35 @@ function worker(){
  form('note',input('note','ملاحظة أو مشكلة',o.note||''),'حفظ الملاحظة')+
  (p.stage&&S.items.length?'<h2>طلب مادة إضافية</h2>'+form('req',chips('item',S.items.map(i=>`${i.id}: ${iname(i)}`))+input('qty','الكمية'),'إرسال للمدير'):'')+
  (o.reqs||[]).map(q=>card(`${esc(iname(item(q.item)))} × ${f(q.qty)} — ${q.state}`)).join('');}
+/* ترتيب الشاشات */
+const views0stock=views.stock;
+const stat=(a,b)=>card(`${a}<h2>${b}</h2>`);
+const meter=(t,v,max,txt)=>`<div>${esc(t)} <small>${txt}</small><div class="bar"><i style="width:${max>0?Math.min(100,Math.max(2,v/max*100)):0}%"></i></div></div>`;
+const orderCard=o=>`<button type="button" class="card oc" data-a="open" data-v="${o.id}"><b>${esc(o.name)}</b><span>${esc(when(o))}</span><span>${wins(o).length} فتحة — المتبقي ${f(total(o)-paid(o))}</span></button>`;
+const moneyHome=views.home;
+views.home=()=>{const inv=S.orders.filter(o=>o.invoiced),months=[...Array(6)].map((_,k)=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-5+k);const key=d.toLocaleDateString('en-CA').slice(0,7);return[key,sum(inv.filter(o=>(o.date||'').startsWith(key)),total)]});
+ const top=Math.max(1,...months.map(m=>m[1])),fab={};
+ inv.forEach(o=>o.lines.forEach(l=>{const i=l.item&&item(l.item);if(i&&i.unit=='م'&&!i.type.startsWith(RG)){const n=i.type.split(' › ').pop();fab[n]=(fab[n]||0)+l.qty}}));
+ const all=sum(Object.values(fab),x=>x);
+ return `<div class="grid">${stat('الطلبات الحالية',S.orders.filter(o=>o.status!=STATUS[3]).length)}${stat('مبيعات الشهر',f(months[5][1]))}${stat('جاهز للتركيب',S.orders.filter(o=>o.status==STATUS[2]).length)}${stat('الأتواب المتوفرة',S.rolls.filter(x=>x.qty>0).length)}</div>`+
+ moneyHome()+card('<h2>المبيعات الشهرية</h2>'+months.map(([k,v])=>meter(k,v,top,f(v))).join(''))+
+ card('<h2>توزيع الأقمشة المباعة</h2>'+(Object.entries(fab).map(([n,q])=>meter(n,q,all,f(q)+' م')).join('')||'لا توجد مبيعات بعد'))+
+ '<h2>أحدث الطلبات</h2>'+S.orders.slice(-5).reverse().map(orderCard).join('')};
+const oldOrders=views.orders;
+views.orders=()=>{
+ if(!cur)return `<details class="card"><summary>+ أمر قياس وتفصيل جديد</summary>${form('order',input('name','اسم الزبون')+input('phone','الهاتف','','tel')+input('address','عنوان الزبون')+whenFields({}),'إنشاء طلب')}</details>`+
+  STATUS.map(st=>{const list=S.orders.filter(o=>o.status==st).sort(byDue);return `<h2 class="col">${st} (${list.length})</h2>`+list.map(orderCard).join('')}).join('');
+ const o=S.orders.find(x=>x.id==cur),g={'الأقمشة والبطانة':0,'البواري والسكك والإكسسوارات':0,'الخياطة':0,'التركيب':0,'بنود أخرى':0};let meters=0;
+ o.lines.forEach(l=>{const n=lname(l),i=l.item&&item(l.item);let k='بنود أخرى';
+  if(n.startsWith('خياطة'))k='الخياطة';else if(n=='تركيب')k='التركيب';
+  else if((i&&i.type.startsWith(RG))||/^(بوري|سكة|تركية|زاوية|حمالة|طبة|حلقة)/.test(n))k='البواري والسكك والإكسسوارات';
+  else if((i&&i.unit=='م')||n.startsWith('بطانة')||l.unit=='م'){k='الأقمشة والبطانة';meters+=l.qty}
+  g[k]+=lineT(l)});
+ return oldOrders()+card(`<h2>ملخص التكاليف</h2>إجمالي الأمتار: ${f(meters)} م`+Object.entries(g).filter(x=>x[1]).map(([k,v])=>`<div class="sum"><span>${k}</span><b>${f(v)}</b></div>`).join('')+`<div class="sum total"><span>الإجمالي النهائي (ل.س)</span><b>${f(total(o))}</b></div>`)};
+views.stock=()=>{const buy=views0stock(),cut=buy.indexOf('<h2>شراء');
+ return '<input id="find" placeholder="ابحث برقم التوب أو القماش أو اللون">'+
+ '<h2>الأتواب</h2>'+(S.rolls.map(x=>{const i=item(x.item),init=x.init||x.qty,st=x.qty<=0?'منتهٍ':x.qty<init*.2?'شبه منتهٍ':'متوفر';return `<div class="card stk">${meter(`توب ${x.no} — ${iname(i)}`,x.qty,init,`${f(x.qty)} من ${f(init)} م — ${st}`)}</div>`}).join('')||'<p>لا توجد أتواب.</p>')+
+ '<h2>الأصناف</h2>'+S.items.map(i=>`<div class="card stk">${esc(iname(i))}<br><b>${f(i.qty)} ${i.unit}</b> — التكلفة ${f(i.cost)} — البيع ${f(i.price)}</div>`).join('')+buy.slice(cut)};
 function render(){
  if(!me){$('main').innerHTML=`<h2>تسجيل الدخول</h2>`+form('login',input('email','البريد الإلكتروني','','email')+input('pw','كلمة المرور','','password'),'دخول');$('nav').innerHTML='';return}
  if(me.role=='عامل'){$('main').innerHTML=worker();$('nav').innerHTML=btn('open','','طلبات العمل','on')+btn('lock','','خروج');return}
@@ -190,6 +225,7 @@ document.addEventListener('click',e=>{
  else if(a=='dellist'){const[k,i]=v.split(':');if(!confirm('حذف الخيار؟'))return;S.lists[k].splice(i,1);return save()}
  render();
 });
+document.addEventListener('input',e=>{if(e.target.id=='find')document.querySelectorAll('.stk').forEach(c=>c.hidden=!c.textContent.includes(e.target.value.trim()))});
 document.addEventListener('submit',async e=>{
  e.preventDefault();
  const a=e.target.dataset.f,d=Object.fromEntries(new FormData(e.target)),o=S.orders.find(x=>x.id==cur);
@@ -227,7 +263,7 @@ document.addEventListener('submit',async e=>{
   let i=S.items.find(x=>x.type==d.type&&x.color==d.color);
   if(!i)S.items.push(i={id:nid(),type:d.type,color:d.color,unit:d.unit,qty:0,cost:0,price:0});
   i.cost=Math.round((i.qty*i.cost+q*syp(c,rate))/(i.qty+q));i.qty+=q;i.price=num(d.price)||i.price;
-  if(d.no.trim()&&i.unit=='م')S.rolls.push({id:nid(),item:i.id,no:d.no.trim(),qty:q});
+  if(d.no.trim()&&i.unit=='م')S.rolls.push({id:nid(),item:i.id,no:d.no.trim(),qty:q,init:q});
   S.buys.push({item:i.id,qty:q,sup:d.sup.trim(),total:d.how=='رصيد افتتاحي'?0:tot,paid:now,rate,date:today()})}
  else if(a=='exp'){const m=num(d.amt);if(!need(m))return;S.exps.push({kind:d.kind,amt:m,date:today()})}
  else if(a=='cfg'){for(const k in CFG)S.cfg[k]=Math.max(0,num(d[k])/100);alert('تم الحفظ')}
@@ -236,7 +272,8 @@ document.addEventListener('submit',async e=>{
  save();
 });
 document.addEventListener('change',async e=>{
- if(e.target.name=='style'){const fm=e.target.form,st=e.target.value;fm.mult.value=S.cfg[STY[st][0]];fm.rod.value=st=='ويفي'?'سكة ويفي':st=='تركي'?'تركية مسارين':'بوري جيد'}
+ if(e.target.name=='kind'){const fm=e.target.form,o=S.orders.find(x=>x.id==cur);fm.model.value=e.target.value=='باب'&&wins(o).some(w=>(w.model||'').includes('ساتان'))?'ساتان':'تول'}
+ if(e.target.name=='style'){const fm=e.target.form,st=e.target.value;fm.mult.value=S.cfg[STY[st][0]];fm.mount.value=st=='حلقات'||st=='زم'?'زاوية':'بدون';fm.rod.value=st=='ويفي'?'سكة ويفي':st=='تركي'?'تركية مسارين':'بوري جيد'}
  if(e.target.id!='restore')return;
  try{const x=JSON.parse(await e.target.files[0].text());
   if(x.app!='dalwan'||!['items','orders','pays','buys','exps'].every(k=>Array.isArray(x[k]))||!x.lists)throw 0;
